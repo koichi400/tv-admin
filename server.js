@@ -53,8 +53,11 @@ async function getStatus() {
 
 function schtasks(args) {
   return new Promise((resolve) => {
-    execFile('schtasks', args, { windowsHide: true, timeout: 30000 }, (err, stdout, stderr) => {
-      const out = ((stdout || '') + (stderr || '')).trim().split('\n')[0] || '';
+    execFile('schtasks', args, { windowsHide: true, timeout: 30000, encoding: 'buffer' }, (err, stdoutBuf) => {
+      // schtasks on Japanese Windows outputs Shift_JIS; decode it properly.
+      let out = '';
+      try { out = new TextDecoder('shift_jis').decode(stdoutBuf || Buffer.alloc(0)).trim().split('\n')[0] || ''; }
+      catch (e) { out = ''; }
       log('schtasks ' + args.join(' ') + ' -> ' + (err ? 'ERR ' : 'OK ') + out);
       resolve(!err);
     });
